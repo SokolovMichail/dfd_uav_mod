@@ -50,7 +50,7 @@ Making your own vehicles on the framework: see SpawnFramework_MODDING.txt.
 
 ## REQUIREMENTS
 * Terminator: Dark Fate - Defiance 1.09.1221 or newer, Windows 10/11 64-bit.
-  Tested on the GOG version. The Steam version should work too (see CHECK below).
+  Supports the September 2026 build (GOG) and the December 2026 update (GOG and Steam). (See CHECK below.)
 * Resistance DLC optional.
 * Evolution DLC optional.
 {IF DEFIANCE}

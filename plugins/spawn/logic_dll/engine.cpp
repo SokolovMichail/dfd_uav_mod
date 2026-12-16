@@ -96,7 +96,12 @@ constexpr const char* kSpawnWrapper =
     "48 89 4C 24 58 4C 8B DA 48 89 4C 24 50 4C 8B C0 48 89 4C 24 48 49 8B D2 48 89 4C 24 40 48 89 4C 24 38 48 89 4C "
     "24 30 48 8D 0D ?? ?? ?? ?? 48 89 4C 24 28 49 8B CB F3 0F 11 44 24 20 E8 ?? ?? ?? ?? 48 83 C4 78 C3";
 constexpr size_t kSpawnCtxLea = 0x4c, kSpawnCall = 0x61;
-constexpr const char* kPrologueSpawn = "48 8B C4 4C 89 48 20 4C 89 40 18 48 89 50 10 48 89 48 08 53 56 57 41 54";
+// The spawn function's first bytes, one per known build: the same arguments spilled and the same registers saved, the
+// frame addressed through rax (2026-09-25) or through r11 (2026-12-10, where the function moved to 0x52b1c0).
+constexpr const char* kPrologueSpawn[] = {
+    "48 8B C4 4C 89 48 20 4C 89 40 18 48 89 50 10 48 89 48 08 53 56 57 41 54",
+    "4C 8B DC 4D 89 4B 20 4D 89 43 18 49 89 53 10 49 89 4B 08 53 56 57 41 54",
+};
 // The self-detonate command's server side (0x1145a0): "AiFacet->vfunc(+0x370)(true); call self-detonate(entity)".
 constexpr const char* kSigDetonateCall =
     "48 8B 48 28 48 85 C9 74 24 48 8B 01 B2 01 FF 90 70 03 00 00 48 8B 0B 48 85 C9 74 09 48 8B 49 10 48 85 C9 75 03 "
@@ -125,6 +130,13 @@ template <class Fn>
 Fn callTarget(uintptr_t at, const char* prologue) {
     uintptr_t target = Image::ripTarget(at, 1, 5);
     return Image::matches(target, prologue) ? reinterpret_cast<Fn>(target) : nullptr;
+}
+// The same, for a function whose first bytes differ between builds: any of `prologues`.
+template <class Fn, size_t N>
+Fn callTarget(uintptr_t at, const char* const (&prologues)[N]) {
+    for (const char* p : prologues)
+        if (Fn f = callTarget<Fn>(at, p)) return f;
+    return nullptr;
 }
 
 }  // namespace
