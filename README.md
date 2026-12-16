@@ -1,6 +1,6 @@
 # Spawn Framework + UAV Carriers
 
-A mod for Terminator: Dark Fate - Defiance (GOG 1.09.1221). A vehicle deployed in F4 mode keeps a squad of its own
+A mod for Terminator: Dark Fate - Defiance (game versions 1.09.1221 and 1.09.1231, GOG and Steam). A vehicle deployed in F4 mode keeps a squad of its own
 next to it - the **Spawn Framework** (a plugin and a small game mod, shared by every mod made on it), and
 **UAV Carriers**, a mod made on it: two carriers that keep a recon drone in the air while deployed.
 
