@@ -37,7 +37,7 @@ Deploy a carrier with F4, and it launches a drone that you control like any othe
 * Each comes in two builds: standalone (its own small loader, bin\winhttp.dll), or as a plugin for DefianceLoader (files with "_DefianceLoader" in the name). Install only one of the two builds.
 # REQUIREMENTS
 * Terminator: Dark Fate - Defiance 1.09.1221 or newer, Windows 10/11 64-bit.
-    Supports the September 2026 build (GOG) and the December 2026 update (GOG and Steam). (See CHECK below.)
+    Supports game versions 1.09.1221 (GOG) and 1.09.1231 (GOG and Steam). (See CHECK below.)
 * Resistance DLC optional.
 * Evolution DLC optional.
 * DefianceLoader builds only: DefianceLoader 1.9.0 or newer, installed in the game folder:

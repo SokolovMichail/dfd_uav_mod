@@ -2,11 +2,11 @@
 // Shared by the logic.dll part (port.cpp, hooks.cpp) and the game.dll part (game_dll/panel.cpp): every offset is
 // written once, here, so a game update means one place to fix.
 //
-// Offsets are bytes (a vtable slot n is at n * 8); addresses are RVAs in GOG 1.09.1221 logic.dll (2026-09-25). The
+// Offsets are bytes (a vtable slot n is at n * 8); addresses are RVAs in the GOG build of game version 1.09.1221. The
 // plugin finds the functions by byte patterns at load time (findEngine) and checks each one's first bytes - nothing
 // is hard-coded by address. Phase 0's findings are in docs/Probe.md; the rest is documented here, where it is used.
 //
-// Builds: the 2026-09-25 build (GOG) and the 2026-12-10 update (GOG and Steam, logic.dll stamped 2026-11-25). Every
+// Game versions: 1.09.1221 (GOG, September 2026) and 1.09.1231 (GOG and Steam, the December 2026 update). Every
 // layout, slot and pattern here is the same in both; only the spawn function's first instruction differs
 // (engine.cpp kPrologueSpawn).
 #pragma once
@@ -133,7 +133,7 @@ inline void setAbilityLength(void* ai, int id, float v) { vcall<void>(ai, kSetAb
 
 // The function behind Lua game.spawnSquad (0x526d10, called by LogicUtilsImpl slot 147 with a context). It checks the
 // squad's name against the squads table, scripts/species/squads.txt (the mods' squads.xml rows included): a name not
-// in it is spawned as the table's default squad (2026-09-25), or not at all (2026-12-10, 0x52b287 -> 0x529fe0). So a
+// in it is spawned as the table's default squad (1.09.1221), or not at all (1.09.1231, 0x52b287 -> 0x529fe0). So a
 // framework squad must be a row of squads.xml - as spawn_squad already says.
 using SpawnFn = void* (*)(const float* pos, void* world, const MsvcString* team, const MsvcString* sysname,
                           float angle, void* ctx, void*, void*, void*, void*, void*, void*, int);
