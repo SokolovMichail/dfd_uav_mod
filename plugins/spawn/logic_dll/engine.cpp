@@ -96,7 +96,18 @@ constexpr const char* kSpawnWrapper =
     "48 89 4C 24 58 4C 8B DA 48 89 4C 24 50 4C 8B C0 48 89 4C 24 48 49 8B D2 48 89 4C 24 40 48 89 4C 24 38 48 89 4C "
     "24 30 48 8D 0D ?? ?? ?? ?? 48 89 4C 24 28 49 8B CB F3 0F 11 44 24 20 E8 ?? ?? ?? ?? 48 83 C4 78 C3";
 constexpr size_t kSpawnCtxLea = 0x4c, kSpawnCall = 0x61;
-constexpr const char* kPrologueSpawn = "48 8B C4 4C 89 48 20 4C 89 40 18 48 89 50 10 48 89 48 08 53 56 57 41 54";
+// A function's first bytes on one game version (as the game's log names it: "Start Game. version: ...") -> the bytes.
+struct ByVersion {
+    const char* version;
+    const char* bytes;
+};
+// The spawn function's first bytes by game version: the same arguments spilled and the same registers saved, the
+// frame addressed through rax (1.09.1221) or through r11 (1.09.1231, where the function moved to 0x52b1c0). A new
+// version whose function differs only there is one more line.
+constexpr ByVersion kPrologueSpawn[] = {
+    {"1.09.1221", "48 8B C4 4C 89 48 20 4C 89 40 18 48 89 50 10 48 89 48 08 53 56 57 41 54"},
+    {"1.09.1231", "4C 8B DC 4D 89 4B 20 4D 89 43 18 49 89 53 10 49 89 4B 08 53 56 57 41 54"},
+};
 // The self-detonate command's server side (0x1145a0): "AiFacet->vfunc(+0x370)(true); call self-detonate(entity)".
 constexpr const char* kSigDetonateCall =
     "48 8B 48 28 48 85 C9 74 24 48 8B 01 B2 01 FF 90 70 03 00 00 48 8B 0B 48 85 C9 74 09 48 8B 49 10 48 85 C9 75 03 "
@@ -126,14 +137,27 @@ Fn callTarget(uintptr_t at, const char* prologue) {
     uintptr_t target = Image::ripTarget(at, 1, 5);
     return Image::matches(target, prologue) ? reinterpret_cast<Fn>(target) : nullptr;
 }
+// The same, for a function whose first bytes differ between game versions: the first version in `prologues` that
+// matches; *version gets it ("?" - none).
+template <class Fn, size_t N>
+Fn callTarget(uintptr_t at, const ByVersion (&prologues)[N], const char** version) {
+    *version = "?";
+    for (const ByVersion& p : prologues)
+        if (Fn f = callTarget<Fn>(at, p.bytes)) {
+            *version = p.version;
+            return f;
+        }
+    return nullptr;
+}
 
 }  // namespace
 
 bool findEngine(const Image& img, uintptr_t aiVt, uintptr_t utilsVt) {
     uintptr_t wrapper = *reinterpret_cast<uintptr_t*>(utilsVt + 8 * kSlotSpawnWrapper);
+    const char* spawnVersion = "?";
     if (Image::matches(wrapper, kSpawnWrapper)) {
         g_spawnCtx = reinterpret_cast<void*>(Image::ripTarget(wrapper + kSpawnCtxLea, 3, 7));
-        g_spawn = callTarget<SpawnFn>(wrapper + kSpawnCall, kPrologueSpawn);
+        g_spawn = callTarget<SpawnFn>(wrapper + kSpawnCall, kPrologueSpawn, &spawnVersion);
     }
     auto det = img.find(kSigDetonateCall);
     if (det.size() == 1) g_detonate = callTarget<DetonateFn>(det[0] + kDetonateCall, kPrologueDetonate);
@@ -158,9 +182,9 @@ bool findEngine(const Image& img, uintptr_t aiVt, uintptr_t utilsVt) {
     auto slotOf = [&](size_t off) { return *reinterpret_cast<uintptr_t*>(aiVt + off); };
     bool setters = Image::matches(slotOf(kSetAbilityTimer), kPrologueAbilitySetter) &&
                    Image::matches(slotOf(kSetAbilityLength), kPrologueAbilitySetter);
-    g_log("functions: spawn %08X (context %08X), self-detonate %08X (%zu calls), pack %08X (%zu calls), "
+    g_log("functions: spawn %08X (context %08X, game %s), self-detonate %08X (%zu calls), pack %08X (%zu calls), "
           "ability cooldown setters %08X / %08X (%s)",
-          rvaOf(img, (void*)g_spawn), rvaOf(img, g_spawnCtx), rvaOf(img, (void*)g_detonate), det.size(),
+          rvaOf(img, (void*)g_spawn), rvaOf(img, g_spawnCtx), spawnVersion, rvaOf(img, (void*)g_detonate), det.size(),
           rvaOf(img, (void*)g_pack), pack.size(), img.rva(slotOf(kSetAbilityTimer)), img.rva(slotOf(kSetAbilityLength)),
           setters ? "as expected" : "NOT as expected");
     return g_spawn && g_detonate && g_pack && setters;
